@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="hy">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Mega Food Hub - Բոլորը մեկում</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <style>
+        * {
+            font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+        }
+
+        [x-cloak] {
+            display: none !important;
+        }
+
+        * {
+            scrollbar-width: none;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        *::-webkit-scrollbar {
+            display: none;
+        }
+
+        @keyframes showcart {
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        .active-cat {
+            border-color: #ef4444 !important;
+            transform: scale(1.05);
+        }
+
+        .active-cat img {
+            filter: grayscale(0) !important;
+        }
+
+        img {
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+
+<body class="bg-gray-50 text-slate-900 antialiased font-['Inter']">
+    <div x-data="megaMenu">
+
+        <header class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
+            <div class="mx-auto max-w-7xl">
+                <div class="flex items-center justify-between px-4 py-3">
+                    <div class="flex items-center gap-2">
+                        <div class="bg-red-500 text-white p-1.5 rounded-lg">
+                            <i class="fa-solid fa-bolt-lightning text-xl"></i>
+                        </div>
+                        <h1 class="text-xl font-black tracking-tight text-gray-900">MEGA<span
+                                class="text-red-500">FOOD</span></h1>
+                    </div>
+
+                    <button @click="showCart = true"
+                        class="relative p-2 bg-gray-100 rounded-full w-12 h-12 flex items-center justify-center">
+                        <i class="fa-solid fa-basket-shopping text-gray-700"></i>
+                        <span x-show="cart.length" x-text="cart.reduce((sum, i) => sum + i.qty, 0)"
+                            class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full border-2 border-white"></span>
+                    </button>
+                </div>
+
+                <div class="flex overflow-x-auto gap-4 px-4 pb-4 pt-2">
+                    <template x-for="cat in categories" :key="cat.id">
+                        <button @click="filters.category = cat.id"
+                            class="flex-shrink-0 flex flex-col items-center gap-2 transition-all border-b-2 border-transparent pb-1"
+                            :class="filters.category === cat.id ? 'active-cat' : ''">
+                            <div
+                                class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-transparent bg-white shadow-sm">
+                                <img :src="cat.img" class="w-full h-full object-cover"
+                                    :class="filters.category === cat.id ? '' : 'grayscale-[0.5]'">
+                            </div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500"
+                                :class="filters.category === cat.id ? 'text-red-500' : ''" x-text="cat.name"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+        </header>
+
+        <main class="mx-auto max-w-7xl px-4 py-6">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-1">
+                <template x-for="(product, index) in filteredProducts" :key="product.id">
+                    <div x-data="{ show: false }" x-init="setTimeout(() => show = true, index * 100)"
+                        :class="show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'"
+                        class="bg-white rounded-[1rem] p-2 shadow-xl border border-gray-100 hover:shadow-md transition-all duration-500 hover:-translate-y-1">
+
+                        <div class="relative h-32 md:h-44 mb-3 overflow-hidden rounded-[1rem]">
+                            <img :src="product.image"
+                                class="w-full h-full object-cover hover:scale-110 transition duration-500">
+                        </div>
+                        <h3 class="font-bold text-sm text-gray-900 truncate px-1" x-text="product.name"></h3>
+                        <div class="flex items-center justify-between mt-3 px-1">
+                            <span class="font-black text-red-600 text-md" x-text="formatPrice(product.price)"></span>
+                            <button @click="addToCart(product)"
+                                class="bg-red-500 text-white w-10 h-10 rounded-full flex items-center justify-center active:scale-90 transition-all">
+                                <i class="fa-solid fa-plus text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </main>
+
+        <div x-show="showCart" x-cloak class="fixed inset-0 z-[60] flex justify-end">
+            <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="showCart = false"></div>
+            <div
+                class="relative h-full w-full max-w-md bg-white flex flex-col shadow-2xl animate-[showcart_.4s_forwards] translate-x-full">
+                <div class="p-6 border-b flex justify-between items-center">
+                    <h2 class="text-xl font-black">Զամբյուղ</h2>
+                    <button @click="showCart = false" class="text-gray-400"><i
+                            class="fa-solid fa-xmark text-2xl"></i></button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                    <template x-for="item in cart" :key="item.id">
+                        <div class="flex gap-4 items-center bg-gray-50 p-3 rounded-2xl">
+                            <img :src="item.image" class="w-16 h-16 rounded-xl object-cover">
+                            <div class="flex-1">
+                                <p class="font-bold text-sm" x-text="item.name"></p>
+                                <p class="text-red-500 font-bold text-sm" x-text="formatPrice(item.price * item.qty)">
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <button @click="updateQty(item.id, -1)"
+                                    class="w-8 h-8 rounded-lg border flex items-center justify-center">-</button>
+                                <span x-text="item.qty" class="font-bold"></span>
+                                <button @click="updateQty(item.id, 1)"
+                                    class="w-8 h-8 rounded-lg border flex items-center justify-center">+</button>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="cart.length === 0" class="text-center py-10 text-gray-400">Զամբյուղը դատարկ է</div>
+                </div>
+                <div class="p-6 bg-white border-t" x-show="cart.length > 0">
+                    <div class="flex justify-between mb-4">
+                        <span class="text-gray-500">Ընդհանուր:</span>
+                        <span class="text-2xl font-black" x-text="formatPrice(totalPrice)"></span>
+                    </div>
+                    <button @click="showCart = false; showCheckout = true"
+                        class="w-full py-4 bg-red-500 text-white rounded-2xl font-bold shadow-lg">Ձևակերպել</button>
+                </div>
+            </div>
+        </div>
+
+        <div x-show="showCheckout" x-cloak class="fixed inset-0 z-[70] flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="showCheckout = false"></div>
+            <div class="relative bg-white w-full max-w-sm rounded-[2rem] p-8 shadow-2xl">
+                <h2 class="text-2xl font-black mb-6 text-center">Տվյալներ</h2>
+                <div class="space-y-4">
+                    <input type="number" x-model="orderInfo.table" placeholder="Սեղանի համարը"
+                        class="w-full px-4 py-3 bg-gray-100 rounded-xl outline-none focus:ring-2 focus:ring-red-500">
+                    <input type="text" x-model="orderInfo.name" placeholder="Ձեր անունը"
+                        class="w-full px-4 py-3 bg-gray-100 rounded-xl outline-none focus:ring-2 focus:ring-red-500">
+                    <button @click="submitOrder()" :disabled="!orderInfo.table || !orderInfo.name"
+                        class="w-full py-4 bg-red-500 text-white rounded-xl font-bold disabled:opacity-50">Հաստատել</button>
+                </div>
+            </div>
+        </div>
+
+        <div x-show="showSuccess" x-cloak class="fixed inset-0 z-[80] flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-red-500/90 backdrop-blur-md"></div>
+            <div class="relative text-white text-center">
+                <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center mx-auto mb-6"><i
+                        class="fa-solid fa-check text-5xl text-red-500"></i></div>
+                <h2 class="text-[35px] font-black mb-2">Պատվերը գրանցված է:</h2>
+                <p class="text-xl opacity-90"
+                    x-text="`Հարգելի ${orderInfo.name}, սպասեք ձեր պատվերին սեղան ${orderInfo.table}-ի մոտ:`"></p>
+                <button @click="closeAll()"
+                    class="mt-10 px-8 py-3 bg-white text-red-500 rounded-full font-bold">ՓԱԿԵԼ</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('megaMenu', () => ({
+                showCart: false,
+                showCheckout: false,
+                showSuccess: false,
+                filters: { category: 'pizza' },
+                cart: [],
+                orderInfo: { table: '', name: '' },
+
+                categories: [
+                    { id: 'pizza', name: 'Պիցցա', img: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=200' },
+                    { id: 'burger', name: 'Բուրգեր', img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200' },
+                    { id: 'sandwich', name: 'Սենդվիչ', img: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=200' },
+                    { id: 'sharma', name: 'Շաուրմա', img: './classicshaurma.jpg' },
+                    { id: 'sushi', name: 'Սուշի', img: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=200' },
+                    { id: 'seafood', name: 'Ծովամթերք', img: 'https://images.unsplash.com/photo-1559737558-2f5a35f4523b?w=200' },
+                    { id: 'salad', name: 'Աղցան', img: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=200' },
+                    { id: 'icecream', name: 'Պաղպաղակ', img: './kefir.jpg' },
+                    { id: 'dessert', name: 'Դեսերտ', img: 'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=200' },
+                    { id: 'drinks', name: 'Ըմպելիք', img: './cola.jpg' },
+                    { id: 'coffee', name: 'Սուրճ/Թեյ', img: 'https://levalorcafe.com/pictures/9zbnj7qnl3.jpg' },
+                    { id: 'fresh', name: 'Ֆրեշ', img: 'https://images.unsplash.com/photo-1557800636-894a64c1696f?w=200' }
+                ],
+
+                products: [
+                    // Pizza
+                    {
+                        id: 1,
+                        name: "Մարգարիտա",
+                        category: "pizza",
+                        price: 3800,
+                        badge: "30սմ, պանիր, ռեհան, լոլիկ",
+                        priceSegment: "mid",
+                        image: "./margarita.jpg",
+                        specs: ["30սմ", "Մոցարելլա", "Ռեհան", "Լոլիկ"],
+                        highlights: [
+                            { label: "Չափ", value: "30սմ" },
+                            { label: "Կալորիականություն", value: "850 կկալ" },
+                            { label: "Պանիր", value: "200գ" },
+                            { label: "Դասական", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "Սոուս", "Համեմունքներ"],
+                        description: "Դասական պիցցա Մարգարիտա թարմ բաղադրիչներով։"
+                    },
+                    {
+                        id: 2,
+                        name: "Պեպերոնի",
+                        category: "pizza",
+                        price: 4200,
+                        badge: "35սմ, պեպերոնի, պանիր",
+                        priceSegment: "premium",
+                        image: "./peperoni.jpg",
+                        specs: ["35սմ", "Պեպերոնի", "Մոցարելլա", "Լոլիկ"],
+                        highlights: [
+                            { label: "Չափ", value: "35սմ" },
+                            { label: "Կալորիականություն", value: "950 կկալ" },
+                            { label: "Պեպերոնի", value: "150գ" },
+                            { label: "Կծու", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "Պեպերոնի", "Լրացուցիչ պանիր"],
+                        description: "Կծու պեպերոնիով պիցցա հարուստ պանրով։"
+                    },
+                    {
+                        id: 3,
+                        name: "4 Պանիր",
+                        category: "pizza",
+                        price: 4500,
+                        badge: "4 տեսակ պանիր, 35սմ",
+                        priceSegment: "premium",
+                        image: "./panir4.jpg",
+                        specs: ["35սմ", "4 պանիր", "Պարմեզան", "Գորգոնզոլա"],
+                        highlights: [
+                            { label: "Չափ", value: "35սմ" },
+                            { label: "Կալորիականություն", value: "1100 կկալ" },
+                            { label: "Պանիրների քանակ", value: "4 տեսակ" },
+                            { label: "Հարուստ", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "4 պանիր", "Զեյթունի յուղ"],
+                        description: "4 տարբեր պանիրներով հարուստ պիցցա։"
+                    },
+                    {
+                        id: 4,
+                        name: "Ծովամթերք",
+                        category: "pizza",
+                        price: 4800,
+                        badge: "Ծովախեցգետին, ծովախեցգետին, 35սմ",
+                        priceSegment: "premium",
+                        image: "./covamterq.jpg",
+                        specs: ["35սմ", "Ծովախեցգետին", "Ծովախեցգետին", "Լոլիկ"],
+                        highlights: [
+                            { label: "Չափ", value: "35սմ" },
+                            { label: "Կալորիականություն", value: "900 կկալ" },
+                            { label: "Ծովամթերք", value: "3 տեսակ" },
+                            { label: "Եզակի", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "Ծովամթերք", "Լեմոն"],
+                        description: "Ծովամթերքով պիցցա թարմ լոլիկի սոուսով։"
+                    },
+                    {
+                        id: 5,
+                        name: "Բանջարեղենային",
+                        category: "pizza",
+                        price: 3500,
+                        badge: "Բանջարեղեն, 30սմ, պանիր",
+                        priceSegment: "mid",
+                        image: "./banjarexenayin.jpg",
+                        specs: ["30սմ", "Բանջարեղեն", "Պանիր", "Լոլիկ"],
+                        highlights: [
+                            { label: "Չափ", value: "30սմ" },
+                            { label: "Կալորիականություն", value: "750 կկալ" },
+                            { label: "Բանջարեղեն", value: "5 տեսակ" },
+                            { label: "Առողջարար", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "Բանջարեղեն", "Զեյթունի յուղ"],
+                        description: "Թարմ բանջարեղենով պիցցա հարուստ պանրով։"
+                    },
+                    {
+                        id: 6,
+                        name: "Բարբեքյու",
+                        category: "pizza",
+                        price: 4200,
+                        badge: "BBQ սոուս, հավի միս, 35սմ",
+                        priceSegment: "premium",
+                        image: "./barbekyu.jpg",
+                        specs: ["35սմ", "BBQ սոուս", "Հավի միս", "Սոխ"],
+                        highlights: [
+                            { label: "Չափ", value: "35սմ" },
+                            { label: "Կալորիականություն", value: "980 կկալ" },
+                            { label: "Սոուս", value: "BBQ" },
+                            { label: "Թխած", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "BBQ սոուս", "Լրացուցիչ հավի միս"],
+                        description: "BBQ սոուսով և հավի մսով համեղ պիցցա։"
+                    },
+                    {
+                        id: 7,
+                        name: "Հունական",
+                        category: "pizza",
+                        price: 4000,
+                        badge: "Ֆետա պանիր, զեյթուն, 30սմ",
+                        priceSegment: "mid",
+                        image: "./hunakan.jpg",
+                        specs: ["30սմ", "Ֆետա", "Զեյթուն", "Լոլիկ"],
+                        highlights: [
+                            { label: "Չափ", value: "30սմ" },
+                            { label: "Կալորիականություն", value: "820 կկալ" },
+                            { label: "Պանիր", value: "Ֆետա" },
+                            { label: "Միջերկրածովյան", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "Ֆետա պանիր", "Զեյթուն"],
+                        description: "Հունական ոճով պիցցա ֆետա պանրով և զեյթունով։"
+                    },
+                    {
+                        id: 8,
+                        name: "Մեքսիկական",
+                        category: "pizza",
+                        price: 4300,
+                        badge: "Կծու, խալապենյո, 35սմ",
+                        priceSegment: "premium",
+                        image: "./mexiko.jpg",
+                        specs: ["35սմ", "Խալապենյո", "Պանիր", "Լոլիկ"],
+                        highlights: [
+                            { label: "Չափ", value: "35սմ" },
+                            { label: "Կալորիականություն", value: "920 կկալ" },
+                            { label: "Կծվություն", value: "Բարձր" },
+                            { label: "Էկզոտիկ", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "Խալապենյո", "Կծու սոուս"],
+                        description: "Մեքսիկական ոճով կծու պիցցա խալապենյոյով։"
+                    },
+                    {
+                        id: 9,
+                        name: "Խոզի միս",
+                        category: "pizza",
+                        price: 4100,
+                        badge: "Խոզի միս, սոխ, 30սմ",
+                        priceSegment: "mid",
+                        image: "./xozimis.jpg",
+                        specs: ["30սմ", "Խոզի միս", "Սոխ", "Պանիր"],
+                        highlights: [
+                            { label: "Չափ", value: "30սմ" },
+                            { label: "Կալորիականություն", value: "880 կկալ" },
+                            { label: "Միս", value: "Խոզի" },
+                            { label: "Հարուստ", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "Խոզի միս", "Սոխ"],
+                        description: "Խոզի մսով հարուստ պիցցա թարմ սոխով։"
+                    },
+                    {
+                        id: 10,
+                        name: "Կապրիչոզա",
+                        category: "pizza",
+                        price: 4400,
+                        badge: "Սնկեր, արքիչոկ, 35սմ",
+                        priceSegment: "premium",
+                        image: "./kaprichoza.jpg",
+                        specs: ["35սմ", "Սնկեր", "Արքիչոկ", "Պանիր"],
+                        highlights: [
+                            { label: "Չափ", value: "35սմ" },
+                            { label: "Կալորիականություն", value: "860 կկալ" },
+                            { label: "Բաղադրիչներ", value: "Բազմաթիվ" },
+                            { label: "Իտալական", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "Սնկեր", "Արքիչոկ"],
+                        description: "Իտալական Կապրիչոզա պիցցա սնկերով և արքիչոկով։"
+                    },
+                    {
+                        id: 11,
+                        name: "Սալյամի",
+                        category: "pizza",
+                        price: 4000,
+                        badge: "Սալյամի, պանիր, 30սմ",
+                        priceSegment: "mid",
+                        image: "./salyami.jpg",
+                        specs: ["30սմ", "Սալյամի", "Պանիր", "Լոլիկ"],
+                        highlights: [
+                            { label: "Չափ", value: "30սմ" },
+                            { label: "Կալորիականություն", value: "890 կկալ" },
+                            { label: "Սալյամի", value: "120գ" },
+                            { label: "Դասական", value: "Այո" }
+                        ],
+                        bundle: ["Պիցցա", "Սալյամի", "Լոլիկի սոուս"],
+                        description: "Սալյամիով դասական պիցցա հարուստ պանրով։"
+                    },
+                    // Burger        
+                    {
+                        id: 12,
+                        name: "Կլասիկ Բուրգեր",
+                        category: "burger",
+                        price: 2500,
+                        badge: "Հիմնական միս, պանիր, սալաթ",
+                        priceSegment: "mid",
+                        image: "./classic.jpg",
+                        specs: ["150գ միս", "Պանիր", "Սալաթ", "Մայոնեզ"],
+                        highlights: [
+                            { label: "Քաշ", value: "300գ" },
+                            { label: "Կալորիականություն", value: "450 կկալ" },
+                            { label: "Պատրաստում", value: "15 րոպե" },
+                            { label: "Մատչելի", value: "Այո" }
+                        ],
+                        bundle: ["Բուրգեր", "Կարտոֆիլ", "Ըմպելիք"],
+                        description: "Դասական բուրգեր հյութեղ մսով, պանրով և թարմ բանջարեղենով։"
+                    },
+                    {
+                        id: 13,
+                        name: "Չիզբուրգեր",
+                        category: "burger",
+                        price: 3200,
+                        badge: "Կրկնակի պանիր, հատուկ սոուս",
+                        priceSegment: "premium",
+                        image: "./chizburger.jpg",
+                        specs: ["200գ միս", "2 պանիր", "Սոուս", "Թխած հաց"],
+                        highlights: [
+                            { label: "Քաշ", value: "350գ" },
+                            { label: "Կալորիականություն", value: "520 կկալ" },
+                            { label: "Պանիրի տեսակ", value: "Չեդար" },
+                            { label: "Մատչելի", value: "Այո" }
+                        ],
+                        bundle: ["Չիզբուրգեր", "Կարտոֆիլ", "Կոլա"],
+                        description: "Բուրգեր կրկնակի պանրով և հատուկ սոուսով։"
+                    },
+                    {
+                        id: 14,
+                        name: "Բեկոն Բուրգեր",
+                        category: "burger",
+                        price: 3800,
+                        badge: "Բեկոն, խոզի միս, պանիր",
+                        priceSegment: "premium",
+                        image: "./kon.jpg",
+                        specs: ["180գ խոզի միս", "Բեկոն", "Պանիր", "Սոուս"],
+                        highlights: [
+                            { label: "Քաշ", value: "400գ" },
+                            { label: "Կալորիականություն", value: "580 կկալ" },
+                            { label: "Բեկոնի քանակ", value: "4 կտոր" },
+                            { label: "Հատուկ", value: "Այո" }
+                        ],
+                        bundle: ["Բեկոն Բուրգեր", "Կարտոֆիլ", "Ըմպելիք"],
+                        description: "Համեղ բուրգեր բեկոնով և խոզի մսով։"
+                    },
+                    {
+                        id: 15,
+                        name: "BBQ Չիքեն Բուրգեր",
+                        category: "burger",
+                        price: 2800,
+                        badge: "Հավի կրծքամիս, BBQ սոուս",
+                        priceSegment: "mid",
+                        image: "./bbq.jpg",
+                        specs: ["160գ հավի միս", "BBQ սոուս", "Սոխ", "Թթու վարունգ"],
+                        highlights: [
+                            { label: "Քաշ", value: "310գ" },
+                            { label: "Կալորիականություն", value: "410 կկալ" },
+                            { label: "Սոուս", value: "BBQ" },
+                            { label: "Թեթև", value: "Այո" }
+                        ],
+                        bundle: ["BBQ Բուրգեր", "Կարտոֆիլ", "Հյութ"],
+                        description: "Հավի մսով բուրգեր՝ համեմված ծխեցված BBQ սոուսով։"
+                    },
+                    {
+                        id: 16,
+                        name: "Մեգա Մոնստր Բուրգեր",
+                        category: "burger",
+                        price: 4500,
+                        badge: "3 շերտ միս, հսկայական չափս",
+                        priceSegment: "premium",
+                        image: "./megamonsgter.jpg",
+                        specs: ["450գ միս", "3 պանիր", "Ձու", "Բեկոն"],
+                        highlights: [
+                            { label: "Քաշ", value: "600գ" },
+                            { label: "Կալորիականություն", value: "1100 կկալ" },
+                            { label: "Շերտեր", value: "3 շերտ" },
+                            { label: "Մարտահրավեր", value: "Այո" }
+                        ],
+                        bundle: ["Մեգա Բուրգեր", "Մեծ Ֆրի", "0.5լ Կոլա"],
+                        description: "Ամենամեծ բուրգերը՝ նախատեսված իսկական քաղցածների համար։"
+                    },
+                    {
+                        id: 17,
+                        name: "Վեգի Բուրգեր",
+                        category: "burger",
+                        price: 2200,
+                        badge: "Բանջարեղենային կոտլետ",
+                        priceSegment: "budget",
+                        image: "./vegi.jpg",
+                        specs: ["Սնկի կոտլետ", "Ավոկադո", "Սպանախ", "Լոլիկ"],
+                        highlights: [
+                            { label: "Քաշ", value: "280գ" },
+                            { label: "Կալորիականություն", value: "320 կկալ" },
+                            { label: "Առանց միս", value: "Այո" },
+                            { label: "Առողջարար", value: "Այո" }
+                        ],
+                        bundle: ["Վեգի Բուրգեր", "Աղցան", "Ջուր"],
+                        description: "Համեղ բուսակերական բուրգեր սնկով և ավոկադոյով։"
+                    },
+                    {
+                        id: 18,
+                        name: "Մեքսիկական Բուրգեր",
+                        category: "burger",
+                        price: 3300,
+                        badge: "Կծու, Խալապենյո",
+                        priceSegment: "mid",
+                        image: "./mexico.jpg",
+                        specs: ["180գ միս", "Խալապենյո", "Կծու սոուս", "Չիպսեր"],
+                        highlights: [
+                            { label: "Քաշ", value: "340գ" },
+                            { label: "Կալորիականություն", value: "490 կկալ" },
+                            { label: "Կծվություն", value: "Բարձր" },
+                            { label: "Էկզոտիկ", value: "Այո" }
+                        ],
+                        bundle: ["Մեքսիկական Բուրգեր", "Ֆրի", "Գարեջուր"],
+                        description: "Կծու սիրահարների համար՝ խալապենյոյով և հատուկ սոուսով։"
+                    },
+                    // Sushi
+                    {
+                        id: 19,
+                        name: "Ֆիլադելֆիա Ռոլլ",
+                        category: "sushi",
+                        price: 3500,
+                        badge: "8 կտոր, սաղմոն, պանիր",
+                        priceSegment: "mid",
+                        image: "./diladelfia.jpg",
+                        specs: ["8 կտոր", "Թարմ սաղմոն", "Պանիր", "Ավոկադո"],
+                        highlights: [
+                            { label: "Կտորներ", value: "8 կտոր" },
+                            { label: "Կալորիականություն", value: "420 կկալ" },
+                            { label: "Պատրաստում", value: "15 րոպե" },
+                            { label: "Տաքացում", value: "Պարտադիր չէ" }
+                        ],
+                        bundle: ["Սաղմոն", "Պանիր", "Ավոկադո"],
+                        description: "Դասական ֆիլադելֆիա ռոլլ թարմ սաղմոնով և պանրով։"
+                    },
+                    {
+                        id: 20,
+                        name: "Կալիֆորնիա Ռոլլ",
+                        category: "sushi",
+                        price: 3200,
+                        badge: "8 կտոր, խեցգետին, ավոկադո",
+                        priceSegment: "mid",
+                        image: "./kalifornia.jpg",
+                        specs: ["8 կտոր", "Խեցգետին", "Ավոկադո", "Կրիփ"],
+                        highlights: [
+                            { label: "Կտորներ", value: "8 կտոր" },
+                            { label: "Կալորիականություն", value: "380 կկալ" },
+                            { label: "Պատրաստում", value: "20 րոպե" },
+                            { label: "Տաքացում", value: "Խորհուրդ է տրվում" }
+                        ],
+                        bundle: ["Խեցգետին", "Ավոկադո", "Կրիփ"],
+                        description: "Թխած կալիֆորնիա ռոլլ խեցգետնով և ավոկադոյով։"
+                    },
+                    {
+                        id: 21,
+                        name: "Դրագոն Ռոլլ",
+                        category: "sushi",
+                        price: 4000,
+                        badge: "8 կտոր, սաղմոն, օյստերային սոուս",
+                        priceSegment: "premium",
+                        image: "./dragon.jpg",
+                        specs: ["8 կտոր", "Օյստերային սոուս", "Թխած սաղմոն", "Ավոկադո"],
+                        highlights: [
+                            { label: "Կտորներ", value: "8 կտոր" },
+                            { label: "Կալորիականություն", value: "450 կկալ" },
+                            { label: "Պատրաստում", value: "18 րոպե" },
+                            { label: "Տաքացում", value: "Պարտադիր չէ" }
+                        ],
+                        bundle: ["Սաղմոն", "Ավոկադո", "Օյստերային սոուս"],
+                        description: "Թխած դրագոն ռոլլ սաղմոնով և օյստերային սոուսով։"
+                    },
+                    {
+                        id: 22,
+                        name: "Տեմպուրա Ռոլլ",
+                        category: "sushi",
+                        price: 3800,
+                        badge: "8 կտոր, տեմպուրա, բանջարեղեն",
+                        priceSegment: "mid",
+                        image: "./tempura.jpg",
+                        specs: ["8 կտոր", "Տեմպուրա", "Բանջարեղեն", "Սոուս"],
+                        highlights: [
+                            { label: "Կտորներ", value: "8 կտոր" },
+                            { label: "Կալորիականություն", value: "400 կկալ" },
+                            { label: "Պատրաստում", value: "22 րոպե" },
+                            { label: "Տաքացում", value: "Պարտադիր է" }
+                        ],
+                        bundle: ["Տեմպուրա", "Բանջարեղեն", "Սոուս"],
+                        description: "Տեմպուրա ռոլլ թխած բանջարեղենով և հատուկ սոուսով։"
+                    },
+                    {
+                        id: 23,
+                        name: "Վեգան Ռոլլ",
+                        category: "sushi",
+                        price: 2800,
+                        badge: "8 կտոր, բանջարեղեն, ավոկադո",
+                        priceSegment: "budget",
+                        image: "./vegan.jpg",
+                        specs: ["8 կտոր", "Ավոկադո", "Գազար", "Վագան"],
+                        highlights: [
+                            { label: "Կտորներ", value: "8 կտոր" },
+                            { label: "Կալորիականություն", value: "320 կկալ" },
+                            { label: "Պատրաստում", value: "12 րոպե" },
+                            { label: "Տաքացում", value: "Պարտադիր չէ" }
+                        ],
+                        bundle: ["Ավոկադո", "Գազար", "Վագան"],
+                        description: "Վեգան ռոլլ թարմ բանջարեղենով և ավոկադոյով։"
+                    },
+                    {
+                        id: 24,
+                        name: "Սպայսի Թունա Ռոլլ",
+                        category: "sushi",
+                        price: 3700,
+                        badge: "8 կտոր, թունա, կծու սոուս",
+                        priceSegment: "mid",
+                        image: "./spicy_tuna.jpg",
+                        specs: ["8 կտոր", "Թունա", "Կծու սոուս", "Ավոկադո"],
+                        highlights: [
+                            { label: "Կտորներ", value: "8 կտոր" },
+                            { label: "Կալորիականություն", value: "410 կկալ" },
+                            { label: "Պատրաստում", value: "16 րոպե" },
+                            { label: "Տաքացում", value: "Պարտադիր չէ" }
+                        ],
+                        bundle: ["Թունա", "Ավոկադո", "Կծու սոուս"],
+                        description: "Կծու թունա ռոլլ սպայսի սոուսով։"
+                    },
+                    {
+                        id: 25,
+                        name: "Կարմիր Դրագոն",
+                        category: "sushi",
+                        price: 4200,
+                        badge: "8 կտոր, խեցգետին, կարմիր սոուս",
+                        priceSegment: "premium",
+                        image: "./red_dragon.jpg",
+                        specs: ["8 կտոր", "Խեցգետին", "Կարմիր սոուս", "Ավոկադո"],
+                        highlights: [
+                            { label: "Կտորներ", value: "8 կտոր" },
+                            { label: "Կալորիականություն", value: "460 կկալ" },
+                            { label: "Պատրաստում", value: "22 րոպե" },
+                            { label: "Տաքացում", value: "Խորհուրդ է տրվում" }
+                        ],
+                        bundle: ["Խեցգետին", "Ավոկադո", "Կարմիր սոուս"],
+                        description: "Թխած կարմիր դրագոն ռոլլ խեցգետնով և կարմիր սոուսով։"
+                    },
+                    {
+                        id: 26,
+                        name: "Սաղմոն Թեմակի",
+                        category: "sushi",
+                        price: 2500,
+                        badge: "1 կտոր, սաղմոն, բանջարեղեն",
+                        priceSegment: "budget",
+                        image: "./temaki.jpg",
+                        specs: ["1 մեծ կտոր", "Սաղմոն", "Բանջարեղեն", "Ռիս"],
+                        highlights: [
+                            { label: "Քաշ", value: "180 գրամ" },
+                            { label: "Կալորիականություն", value: "280 կկալ" },
+                            { label: "Պատրաստում", value: "10 րոպե" },
+                            { label: "Տաքացում", value: "Պարտադիր չէ" }
+                        ],
+                        bundle: ["Սաղմոն", "Բանջարեղեն", "Ռիս"],
+                        description: "Սաղմոն թեմակի - կոնուսաձև սուշի թարմ սաղմոնով։"
+                    },
+                    {
+                        id: 27,
+                        name: "Ավոկադո Մակի",
+                        category: "sushi",
+                        price: 1900,
+                        badge: "6 կտոր, ավոկադո, վագան",
+                        priceSegment: "budget",
+                        image: "./avocado_maki.jpg",
+                        specs: ["6 կտոր", "Ավոկադո", "Վագան", "Ռիս"],
+                        highlights: [
+                            { label: "Կտորներ", value: "6 կտոր" },
+                            { label: "Կալորիականություն", value: "250 կկալ" },
+                            { label: "Պատրաստում", value: "8 րոպե" },
+                            { label: "Տաքացում", value: "Պարտադիր չէ" }
+                        ],
+                        bundle: ["Ավոկադո", "Վագան", "Ռիս"],
+                        description: "Ավոկադո մակի - պարզ և համեղ վեգան ռոլլ։"
+                    },
+                    {
+                        id: 28,
+                        name: "Սեշուն Ռոլլ",
+                        category: "sushi",
+                        price: 3400,
+                        badge: "8 կտոր, սեշուն, օգուրա",
+                        priceSegment: "mid",
+                        image: "./seshun.jpg",
+                        specs: ["8 կտոր", "Սեշուն", "Օգուրա", "Տոբիկո"],
+                        highlights: [
+                            { label: "Կտորներ", value: "8 կտոր" },
+                            { label: "Կալորիականություն", value: "370 կկալ" },
+                            { label: "Պատրաստում", value: "14 րոպե" },
+                            { label: "Տաքացում", value: "Պարտադիր չէ" }
+                        ],
+                        bundle: ["Սեշուն", "Օգուրա", "Տոբիկո"],
+                        description: "Սեշուն ռոլլ թարմ ձկով և օգուրայով։"
+                    },
+                    {
+                        id: 29,
+                        name: "Սպայսի Սալմոն",
+                        category: "sushi",
+                        price: 3600,
+                        badge: "8 կտոր, սաղմոն, կծու մայոնեզ",
+                        priceSegment: "mid",
+                        image: "./spicy_salmon.jpg",
+                        specs: ["8 կտոր", "Սաղմոն", "Կծու մայոնեզ", "Կանաչ սոխ"],
+                        highlights: [
+                            { label: "Կտորներ", value: "8 կտոր" },
+                            { label: "Կալորիականություն", value: "390 կկալ" },
+                            { label: "Պատրաստում", value: "15 րոպե" },
+                            { label: "Տաքացում", value: "Պարտադիր չէ" }
+                        ],
+                        bundle: ["Սաղմոն", "Կծու մայոնեզ", "Կանաչ սոխ"],
+                        description: "Սպայսի սաղմոն ռոլլ կծու մայոնեզով։"
+                    },
+                    {
+                        id: 30,
+                        name: "Նիգիրի Սեթ",
+                        category: "sushi",
+                        price: 4500,
+                        badge: "10 կտոր, տարբեր ձկներ",
+                        priceSegment: "premium",
+                        image: "./nigiri_set.jpg",
+                        specs: ["10 կտոր", "Տարբեր ձկներ", "Ռիս", "Վասաբի"],
+                        highlights: [
+                            { label: "Կտորներ", value: "10 կտոր" },
+                            { label: "Կալորիականություն", value: "480 կկալ" },
+                            { label: "Պատրաստում", value: "25 րոպե" },
+                            { label: "Տաքացում", value: "Պարտադիր չէ" }
+                        ],
+                        bundle: ["Սաղմոն", "Թունա", "Խեցգետին"],
+                        description: "Նիգիրի սեթ տարբեր ձկների տեսականիով։"
+                    },
+                    // Sharma
+                    {
+                        id: 31,
+                        name: "Կլասիկ Շաուրմա",
+                        category: "sharma",
+                        price: 1200,
+                        image: "./classicshaurma.jpg",
+                        badge: "Հավի մսով",
+                        specs: ["Թարմ լավաշ", "Ֆիրմային սոուս", "Կարտոֆիլ ֆրի", "Թարմ վարունգ"],
+                        description: "Դասական հավի շաուրմա՝ պատրաստված թարմ բաղադրիչներով և մեր ֆիրմային սոուսով, փաթաթված նրբաթերթ լավաշի մեջ:",
+                        highlights: [
+                            { label: "Քաշ", value: "350գ" },
+                            { label: "Կծվություն", value: "Միջին" }
+                        ]
+                    },
+                    {
+                        id: 32,
+                        name: "Տավարի Շաուրմա",
+                        category: "sharma",
+                        price: 1500,
+                        image: "./tavar.jpg",
+                        badge: "Տավարի մսով",
+                        specs: ["Տավարի փափկամիս", "Մարինացված սոխ", "Կանաչի", "Հատուկ սոուս"],
+                        description: "Հյութալի տավարի մսով շաուրմա, որն առանձնանում է իր հարուստ համով և թարմ բանջարեղենային հավելումներով:",
+                        highlights: [
+                            { label: "Քաշ", value: "400գ" },
+                            { label: "Միս", value: "Տավարի" }
+                        ]
+                    },
+                    {
+                        id: 33,
+                        name: "Շաուրմա Պանրով",
+                        category: "sharma",
+                        price: 1400,
+                        image: "./panrov.jpg",
+                        badge: "Հալված պանրով",
+                        specs: ["Հավի միս", "Մոցարելլա պանիր", "Սպիտակ սոուս", "Տապակած լավաշ"],
+                        description: "Շաուրմայի և հալված պանրի կատարյալ համադրություն, որը հալվում է բերանում:",
+                        highlights: [
+                            { label: "Քաշ", value: "380գ" },
+                            { label: "Պանիր", value: "Մոցարելլա" }
+                        ]
+                    },
+                    {
+                        id: 34,
+                        name: "Շաուրմա Հավով Դասական",
+                        category: "sharma",
+                        price: 1300,
+                        image: "./hav-dasakan.jpg",
+                        badge: "Դասական",
+                        specs: ["Հավի միս", "Թարմ բանջարեղեն", "Սպիտակ սոուս", "Լավաշ"],
+                        description: "Դասական հավով շաուրմա՝ թարմ և հագեցնող համով:",
+                        highlights: [
+                            { label: "Քաշ", value: "360գ" },
+                            { label: "Միս", value: "Հավ" }
+                        ]
+                    },
+                    {
+                        id: 35,
+                        name: "Շաուրմա Հավով Կծու",
+                        category: "sharma",
+                        price: 1350,
+                        image: "./hav-kcu.jpg",
+                        badge: "Կծու",
+                        specs: ["Հավի միս", "Կծու սոուս", "Կարմիր պղպեղ", "Լավաշ"],
+                        description: "Կծու համերի սիրահարների համար պատրաստված հավով շաուրմա:",
+                        highlights: [
+                            { label: "Քաշ", value: "370գ" },
+                            { label: "Կծուություն", value: "Միջին" }
+                        ]
+                    },
+                    {
+                        id: 36,
+                        name: "Շաուրմա Հավով և Սնկով",
+                        category: "sharma",
+                        price: 1450,
+                        image: "./hav-sunk.jpg",
+                        badge: "Սնկով",
+                        specs: ["Հավի միս", "Տապակած սունկ", "Սպիտակ սոուս", "Լավաշ"],
+                        description: "Հավի և սնկի նուրբ համադրություն՝ հագեցնող և անուշաբույր:",
+                        highlights: [
+                            { label: "Քաշ", value: "390գ" },
+                            { label: "Լցոնում", value: "Սունկ + Հավ" }
+                        ]
+                    },
+                    {
+                        id: 37,
+                        name: "Շաուրմա Հավով և Պանրով",
+                        category: "sharma",
+                        price: 1500,
+                        image: "./hav-panir.jpg",
+                        badge: "Պանրով",
+                        specs: ["Հավի միս", "Հալված պանիր", "Սպիտակ սոուս", "Տապակած լավաշ"],
+                        description: "Հավով շաուրմա հալված պանրով՝ առավել հագեցնող համի համար:",
+                        highlights: [
+                            { label: "Քաշ", value: "400գ" },
+                            { label: "Պանիր", value: "Չեդդեր" }
+                        ]
+                    },
+                    // Dessert
+                    {
+                        id: 38,
+                        name: "Շոկոլադե տորթ",
+                        category: "dessert",
+                        price: 12000,
+                        badge: "Շոկոլադային լցոնում",
+                        priceSegment: "premium",
+                        image: "./cake1.jpg",
+                        specs: ["1.5 կգ", "Շոկոլադային", "6-8 կտոր"],
+                        highlights: [
+                            { label: "Քաշը", value: "1.5 կգ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ժամկետ", value: "48 ժամ" },
+                            { label: "Կալորիականություն", value: "450 կկալ/կտոր" }
+                        ],
+                        bundle: ["Շոկոլադ", "Կաթ", "Շաքար"],
+                        description: "Գաղտնի ռեցեպտով պատրաստված հարուստ շոկոլադային տորթ"
+                    },
+                    {
+                        id: 39,
+                        name: "Վանիլային ֆրիստեյլ",
+                        category: "dessert",
+                        price: 9000,
+                        badge: "Փափուկ վանիլային կրեմ",
+                        priceSegment: "mid",
+                        image: "./cake2.jpg",
+                        specs: ["1.2 կգ", "Վանիլ", "6-8 կտոր"],
+                        highlights: [
+                            { label: "Քաշը", value: "1.2 կգ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ժամկետ", value: "48 ժամ" },
+                            { label: "Կալորիականություն", value: "380 կկալ/կտոր" }
+                        ],
+                        bundle: ["Վանիլ", "Կաթ", "Շաքար"],
+                        description: "Մեղմ և նուրբ վանիլային տորթ հատուկ առիթների համար"
+                    },
+                    {
+                        id: 40,
+                        name: "Բեռրի բուշե",
+                        category: "dessert",
+                        price: 10000,
+                        badge: "Թարմ հատապտուղներով",
+                        priceSegment: "mid",
+                        image: "./cake3.jpg",
+                        specs: ["1.3 կգ", "Բեռրի շարքով", "6-8 կտոր"],
+                        highlights: [
+                            { label: "Քաշը", value: "1.3 կգ" },
+                            { label: "Բերք", value: "Թարմ հատապտուղներ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ժամկետ", value: "36-48 ժամ" }
+                        ],
+                        bundle: ["Մոշ", "Բալ", "Շարապատ"],
+                        description: "Թարմ հատապտուղներով զարդարված նրբահամ տորթ"
+                    },
+                    {
+                        id: 42,
+                        name: "Շոկոլադ-Նուտելլա",
+                        category: "dessert",
+                        price: 14000,
+                        badge: "Նուտելլա լցոնմամբ",
+                        priceSegment: "premium",
+                        image: "./cake4.jpg",
+                        specs: ["2.0 կգ", "Շոկոլադ-Նուտելլա", "8-10 կտոր"],
+                        highlights: [
+                            { label: "Քաշը", value: "2.0 կգ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ժամկետ", value: "72 ժամ" },
+                            { label: "Կալորիականություն", value: "520 կկալ/կտոր" }
+                        ],
+                        bundle: ["Նուտելլա", "Շոկոլադ", "Կրեմ"],
+                        description: "Տպավորիչ տորթ բացահայտ նուտելլայի սիրահարների համար"
+                    },
+                    {
+                        id: 43,
+                        name: "Սեղանի դեսերտներ (6 հատ)",
+                        category: "dessert",
+                        price: 6000,
+                        badge: "Մանրակերտ դեսերտների հավաքածու",
+                        priceSegment: "budget",
+                        image: "./cake5.jpg",
+                        specs: ["6 հատ", "Տարբեր համեր", "Հարմար նվերի համար"],
+                        highlights: [
+                            { label: "Քանակը", value: "6 հատ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ժամկետ", value: "24-48 ժամ" },
+                            { label: "Հավաքածու", value: "Մակարուն, Թարթ, Կրեմ" }
+                        ],
+                        bundle: ["Շոկոլադ", "Վանիլ", "Բեռրի մեղք"],
+                        description: "Մանր դեսերտների հավաքածու յուրահատուկ տոների համար"
+                    },
+                    {
+                        id: 44,
+                        name: "Մանկական տորթ",
+                        category: "dessert",
+                        price: 18000,
+                        badge: "Պատվերով դիզայն",
+                        priceSegment: "premium",
+                        image: "./cake6.jpg",
+                        specs: ["3.0 կգ", "Պատվերով զարդավորում", "10+ կտոր"],
+                        highlights: [
+                            { label: "Քաշը", value: "3.0 կգ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ժամկետ", value: "72 ժամ" },
+                            { label: "Նշում", value: "Պատրաստվում է հատուկ պատվերի համար" }
+                        ],
+                        bundle: ["Կրեմ", "Շոկոլադ", "Ֆռոստինգ"],
+                        description: "Մուլտ հերոսներով հատուկ մանկական տորթ (պատվերով)"
+                    },
+                    // Coffee
+                    {
+                        id: 45,
+                        name: "Էսպրեսսո",
+                        category: "coffee",
+                        price: 1200,
+                        badge: "Սև, ուժեղ, իտալական",
+                        priceSegment: "mid",
+                        image: "https://levalorcafe.com/pictures/9zbnj7qnl3.jpg",
+                        specs: ["30 մլ", "Արաբիկա հատիկներ", "Բարձր որակ", "Թարմ աղացած"],
+                        highlights: [
+                            { label: "Քանակ", value: "30 մլ" },
+                            { label: "Կոֆեին", value: "80 մգ" },
+                            { label: "Պատրաստում", value: "2 րոպե" },
+                            { label: "Ջերմաստիճան", value: "92°C" }
+                        ],
+                        bundle: ["Էսպրեսսո", "Շաքար", "Կաթ"],
+                        description: "Դասական իտալական էսպրեսսո արաբիկա հատիկներից։"
+                    },
+                    {
+                        id: 46,
+                        name: "Կապուչինո",
+                        category: "coffee",
+                        price: 1800,
+                        badge: "Կաթնային փրփուր, նուրբ համ",
+                        priceSegment: "mid",
+                        image: "https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=500&q=80",
+                        specs: ["200 մլ", "Էսպրեսսո", "Կաթ", "Փրփուր"],
+                        highlights: [
+                            { label: "Քանակ", value: "200 մլ" },
+                            { label: "Կոֆեին", value: "75 մգ" },
+                            { label: "Պատրաստում", value: "5 րոպե" },
+                            { label: "Ջերմաստիճան", value: "65°C" }
+                        ],
+                        bundle: ["Կապուչինո", "Կակաո", "Շաքար"],
+                        description: "Դասական կապուչինո էսպրեսսոյով և կաթնային փրփուրով։"
+                    },
+                    {
+                        id: 47,
+                        name: "Լատտե",
+                        category: "coffee",
+                        price: 2000,
+                        badge: "Կաթի առատություն, նուրբ համ",
+                        priceSegment: "premium",
+                        image: "https://images.unsplash.com/photo-1561047029-3000c68339ca?auto=format&fit=crop&w=500&q=80",
+                        specs: ["300 մլ", "Էսպրեսսո", "Կաթ", "Թեթև փրփուր"],
+                        highlights: [
+                            { label: "Քանակ", value: "300 մլ" },
+                            { label: "Կոֆեին", value: "70 մգ" },
+                            { label: "Պատրաստում", value: "6 րոպե" },
+                            { label: "Ջերմաստիճան", value: "60°C" }
+                        ],
+                        bundle: ["Լատտե", "Շաքար", "Կաթ"],
+                        description: "Լատտե էսպրեսսոյով և առատ կաթով։"
+                    },
+                    {
+                        id: 48,
+                        name: "Ամերիկանո",
+                        category: "coffee",
+                        price: 1500,
+                        badge: "Թեթև, երկար, սև սուրճ",
+                        priceSegment: "mid",
+                        image: "https://www.foodandwine.com/thmb/9JyfZPcxlV9ubEeuSznhO-M4q0w=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/Partners-Americano-FT-BLOG0523-b8e18cc340574cc9bed536cceeec7082.jpg",
+                        specs: ["250 մլ", "Էսպրեսսո", "Տաք ջուր", "Սև"],
+                        highlights: [
+                            { label: "Քանակ", value: "250 մլ" },
+                            { label: "Կոֆեին", value: "85 մգ" },
+                            { label: "Պատրաստում", value: "3 րոպե" },
+                            { label: "Ջերմաստիճան", value: "85°C" }
+                        ],
+                        bundle: ["Ամերիկանո", "Շաքար", "Կաթ"],
+                        description: "Դասական ամերիկանո էսպրեսսոյով և տաք ջրով։"
+                    },
+                    {
+                        id: 49,
+                        name: "Մոկա",
+                        category: "coffee",
+                        price: 2200,
+                        badge: "Շոկոլադ, սուրճ, կաթ",
+                        priceSegment: "premium",
+                        image: "https://mywirsh.com/cdn/shop/articles/Moka_Pot_MasteryHow_to_Avoid_Burnt_Coffee_and_Achieve_Espresso-Like_Crema_at_Home_c6c5c134-e538-41bf-986d-cbbdd54137a3.jpg?v=1757064239",
+                        specs: ["250 մլ", "Էսպրեսսո", "Շոկոլադ", "Կաթ"],
+                        highlights: [
+                            { label: "Քանակ", value: "250 մլ" },
+                            { label: "Կոֆեին", value: "65 մգ" },
+                            { label: "Պատրաստում", value: "7 րոպե" },
+                            { label: "Ջերմաստիճան", value: "70°C" }
+                        ],
+                        bundle: ["Մոկա", "Շոկոլադ", "Կրեմ"],
+                        description: "Մոկա էսպրեսսոյով, շոկոլադով և կաթով։"
+                    },
+                    {
+                        id: 50,
+                        name: "Սառը սուրճ",
+                        category: "coffee",
+                        price: 2500,
+                        badge: "Սառույց, կաթ, կարամել",
+                        priceSegment: "premium",
+                        image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=500&q=80",
+                        specs: ["350 մլ", "Էսպրեսսո", "Սառույց", "Կաթ", "Կարամել"],
+                        highlights: [
+                            { label: "Քանակ", value: "350 մլ" },
+                            { label: "Կոֆեին", value: "90 մգ" },
+                            { label: "Պատրաստում", value: "8 րոպե" },
+                            { label: "Ջերմաստիճան", value: "4°C" }
+                        ],
+                        bundle: ["Սառը սուրճ", "Սառույց", "Կարամել"],
+                        description: "Սառը սուրճ էսպրեսսոյով, սառույցով և կարամելով։"
+                    },
+                    {
+                        id: 51,
+                        name: "Կանաչ թեյ",
+                        category: "coffee",
+                        price: 1000,
+                        badge: "Անտիօքսիդանտներ, թարմություն",
+                        priceSegment: "budget",
+                        image: "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=500&q=80",
+                        specs: ["300 մլ", "Կանաչ թեյ", "Կիտրոն", "Մեղր"],
+                        highlights: [
+                            { label: "Քանակ", value: "300 մլ" },
+                            { label: "Հակաօքսիդանտ", value: "Բարձր" },
+                            { label: "Պատրաստում", value: "5 րոպե" },
+                            { label: "Ջերմաստիճան", value: "80°C" }
+                        ],
+                        bundle: ["Կանաչ թեյ", "Կիտրոն", "Մեղր"],
+                        description: "Կանաչ թեյ կիտրոնով և բնական մեղրով։"
+                    },
+                    {
+                        id: 52,
+                        name: "Սև թեյ",
+                        category: "coffee",
+                        price: 900,
+                        badge: "Կիտրոն, կարդամոմ",
+                        priceSegment: "budget",
+                        image: "https://static.toiimg.com/thumb/msid-122805305,width-1280,height-720,resizemode-4/122805305.jpg",
+                        specs: ["300 մլ", "Սև թեյ", "Կիտրոն", "Կարդամոմ"],
+                        highlights: [
+                            { label: "Քանակ", value: "300 մլ" },
+                            { label: "Թեյնին", value: "Միջին" },
+                            { label: "Պատրաստում", value: "4 րոպե" },
+                            { label: "Ջերմաստիճան", value: "95°C" }
+                        ],
+                        bundle: ["Սև թեյ", "Կիտրոն", "Շաքար"],
+                        description: "Սև թեյ կիտրոնով և կարդամոմով։"
+                    },
+                    {
+                        id: 53,
+                        name: "Պանկեյքներ",
+                        category: "coffee",
+                        price: 2800,
+                        badge: "3 կտոր, մեղր, հատապտուղներ",
+                        priceSegment: "mid",
+                        image: "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=500&q=80",
+                        specs: ["3 կտոր", "Մեղր", "Հատապտուղներ", "Կարագ"],
+                        highlights: [
+                            { label: "Քաշ", value: "250 գ" },
+                            { label: "Կալորիականություն", value: "450 կկալ" },
+                            { label: "Պատրաստում", value: "12 րոպե" },
+                            { label: "Պահպանում", value: "3 ժամ" }
+                        ],
+                        bundle: ["Պանկեյքներ", "Մեղր", "Հատապտուղներ"],
+                        description: "Պանկեյքներ բնական մեղրով և թարմ հատապտուղներով։"
+                    },
+                    {
+                        id: 54,
+                        name: "Թխվածքաբլիթ",
+                        category: "coffee",
+                        price: 800,
+                        badge: "Շոկոլադ, ընկույզ, կարամել",
+                        priceSegment: "budget",
+                        image: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=500&q=80",
+                        specs: ["1 կտոր", "Շոկոլադ", "Ընկույզ", "Կարամել"],
+                        highlights: [
+                            { label: "Քաշ", value: "80 գ" },
+                            { label: "Կալորիականություն", value: "280 կկալ" },
+                            { label: "Պատրաստում", value: "2 րոպե" },
+                            { label: "Պահպանում", value: "48 ժամ" }
+                        ],
+                        bundle: ["Թխվածքաբլիթ", "Կաթ"],
+                        description: "Թխվածքաբլիթ շոկոլադով, ընկույզով և կարամելով։"
+                    },
+                    //ceafood
+                    { id: 55, name: "Թագավորական ծովախեցգետին", category: "seafood", price: 5500, image: "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?q=80&w=800", description: "Խոշոր ծովախեցգետիններ, նախատեսված գրիլի կամ տապակելու համար: Թարմ և հյութալի:" },
+                    { id: 56, name: "Սաղմոնի ֆիլե (Salmon)", category: "seafood", price: 8900, image: "https://images.unsplash.com/photo-1485921325833-c519f76c4927?q=80&w=800", description: "Պրեմիում որակի սաղմոնի ֆիլե: Հարուստ է Օմեգա-3-ով և ունի նուրբ համ:" },
+                    { id: 57, name: "Միդիաներ սխտորի սոուսով", category: "seafood", price: 4200, image: "./midia.jpg", description: "Թարմ միդիաներ իրենց խեցիներով, պատրաստված սպիտակ գինու և սխտորի սոուսի մեջ:" },
+                    { id: 58, name: "Ութոտնուկ (Octopus)", category: "seafood", price: 12500, image: "./octopus.jpg", description: "Միջերկրածովյան ութոտնուկ: Հիանալի է աղցանների և գրիլի համար:" },
+                    { id: 59, name: "Դորադո", category: "seafood", price: 4800, image: "./dorado.jpg", description: "Ամբողջական թարմ ձուկ, պատրաստման համար պատրաստ:" },
+                    //sandwich
+                    { id: 60, name: "Կլասիկ Սենդվիչ", category: "sandwich", price: 900, image: "./classicsendvich.jpg", description: "Թարմ բատոն հաց, խոզապուխտ, չեդդեր պանիր, հազարի տերև և մայոնեզ:" },
+                    { id: 61, name: "Թունայով Սենդվիչ", category: "sandwich", price: 1300, image: "./tuna.jpg", description: "Թունա ձկան միքս, եգիպտացորեն, թարմ վարունգ և կանաչի:" },
+                    { id: 62, name: "Իտալական Բագետ", category: "sandwich", price: 1500, image: "./italianbaget.jpg", description: "Սալյամի, մոցարելլա, պեստո սոուս և չորացրած լոլիկ:" },
+                    { id: 63, name: "Ավոկադո Վեգան", category: "sandwich", price: 1100, image: "./avocado.jpg", description: "Ավոկադո, թարմ սպանախ, վարունգ և հումուս:" },
+                    //salates
+                    { id: 61, name: 'Հունական սալաթ', category: 'salad', price: 2500, badge: 'Անձնական համը', priceSegment: 'mid', image: './salate1.jpg', specs: ['Այր', 'Ձվով', 'Կանեփ'], highlights: [{ label: 'Քաշը', value: '300 գ' }, { label: 'Ֆրեշ', value: 'Թարմ բանջարեղեն' }, { label: 'Պահպանում', value: 'Սառնարանում' }, { label: 'Ժամկետ', value: '24 ժամ' }], bundle: ['Աղցան', 'Ձու', 'Կանաչի'], description: 'Ամփոփված հունական սալաթ' },
+                    { id: 62, name: 'Քերոբյան սալաթ', category: 'salad', price: 1800, badge: 'Սառը ուտեստ', priceSegment: 'budget', image: './salate2.jpg', specs: ['200 գ', 'Լայն օգտագործում', 'Առողջ'], highlights: [{ label: 'Քաշը', value: '200 գ' }, { label: 'Ֆրեշ', value: 'Թարմ' }, { label: 'Պահպանում', value: 'Սառնարանում' }, { label: 'Ժամկետ', value: '24 ժամ' }], bundle: ['Սպիտակուց', 'Բջջանյութ', 'Բանջարեղեն'], description: 'Հանրաճանաչ և առօրյա սալաթ' },
+                    { id: 63, name: 'Պեստո սալաթ', category: 'salad', price: 3200, badge: 'Պեստո սոուսով', priceSegment: 'mid', image: './salate3.jpg', specs: ['350 գ', 'Զարմացուցիչ', 'Պեստո'], highlights: [{ label: 'Քաշը', value: '350 գ' }, { label: 'Ֆրեշ', value: 'Թարմ' }, { label: 'Պահպանում', value: 'Սառնարանում' }, { label: 'Ժամկետ', value: '24 ժամ' }], bundle: ['Պեստո', 'Պարմեզան', 'Սալաթային խնձոր'], description: 'Բաղադրիչներով հարուստ պեստո սալաթ' },
+                    { id: 64, name: 'Տոնիկ սալաթ', category: 'salad', price: 4000, badge: 'Պատվերով զարդադրում', priceSegment: 'premium', image: './salate4.jpg', specs: ['500 գ', 'Պատվերով', 'Տոնական'], highlights: [{ label: 'Քաշը', value: '500 գ' }, { label: 'Պահպանում', value: 'Սառնարանում' }, { label: 'Ժամկետ', value: '72 ժամ' }, { label: 'Նշում', value: 'Պատրաստվում է ըստ պատվերի' }], bundle: ['Կրեմ', 'Շոկոլադ', 'Ֆռոստինգ'], description: 'Պատվերով տոնական սալաթ' },
+                    { id: 65, name: 'Քեսադիլյա սալաթի հավաքածու', category: 'salad', price: 1500, badge: 'Մինի հավաքածու', priceSegment: 'budget', image: './salate5.jpg', specs: ['4 հատ', 'Տարբեր համեր', 'Հարմար նվերի համար'], highlights: [{ label: 'Քանակը', value: '4 հատ' }, { label: 'Պահպանում', value: 'Սառնարանում' }, { label: 'Ժամկետ', value: '24-48 ժամ' }], bundle: ['Մանեյ', 'Վանիլ', 'Բեռրի մեղք'], description: 'Մինի սալաթների կոմպլեկտ' },
+                    { id: 66, name: 'Սեզամ սալաթ', category: 'salad', price: 2800, badge: 'Սեզամով ու նուշով', priceSegment: 'mid', image: './salate6.jpg', specs: ['300 գ', 'Նուշ', 'Սեզամ'], highlights: [{ label: 'Քաշը', value: '300 գ' }, { label: 'Պահպանում', value: 'Սառնարանում' }, { label: 'Ժամկետ', value: '48 ժամ' }, { label: 'Նշում', value: 'Հարմար նուրբ սալաթ' }], bundle: ['Նուշ', 'Սեզամ', 'Բանջարեղեն'], description: 'Բալանսավորված սեզամային սալթ' },
+                    //icecreams
+                    {
+                        id: 67,
+                        name: "Վանիլային Պաղպաղակ",
+                        category: "icecream",
+                        price: 1500,
+                        badge: "Դասական վանիլային, թարմ սերուցք",
+                        priceSegment: "mid",
+                        image: "./adsakanvanil.jpg",
+                        specs: ["100գ", "Վանիլ", "Սերուցք", "Ծիրան"],
+                        highlights: [
+                            { label: "Քաշ", value: "100գ" },
+                            { label: "Կալորիականություն", value: "250 կկալ" },
+                            { label: "Պատրաստում", value: "5 րոպե" },
+                            { label: "Մատչելի", value: "Այո" }
+                        ],
+                        bundle: ["Պաղպաղակ", "Սերուցք", "Պատյան"],
+                        description: "Դասական վանիլային պաղպաղակ՝ թարմ սերուցքով և ծիրանով։"
+                    },
+                    {
+                        id: 68,
+                        name: "Շոկոլադե Պաղպաղակ",
+                        category: "icecream",
+                        price: 1800,
+                        badge: "Մուգ շոկոլադ, շոկոլադե կտորներ",
+                        priceSegment: "premium",
+                        image: "./shokolade.jpg",
+                        specs: ["120գ", "Մուգ շոկոլադ", "Շոկոլադե կտորներ", "Սերուցք"],
+                        highlights: [
+                            { label: "Քաշ", value: "120գ" },
+                            { label: "Կալորիականություն", value: "280 կկալ" },
+                            { label: "Շոկոլադի տեսակ", value: "Մուգ" },
+                            { label: "Մատչելի", value: "Այո" }
+                        ],
+                        bundle: ["Շոկոլադե Պաղպաղակ", "Սերուցք", "Շոկոլադե սոուս"],
+                        description: "Հարուստ շոկոլադե պաղպաղակ՝ շոկոլադե կտորներով։"
+                    },
+                    {
+                        id: 69,
+                        name: "Ելակի Պաղպաղակ",
+                        category: "icecream",
+                        price: 1700,
+                        badge: "Թարմ ելակ, ելակի սոուս",
+                        priceSegment: "mid",
+                        image: "./elaki.jpg",
+                        specs: ["110գ", "Թարմ ելակ", "Ելակի սոուս", "Սերուցք"],
+                        highlights: [
+                            { label: "Քաշ", value: "110գ" },
+                            { label: "Կալորիականություն", value: "240 կկալ" },
+                            { label: "Մրգի քանակ", value: "15 ելակ" },
+                            { label: "Թարմ մրգեր", value: "Այո" }
+                        ],
+                        bundle: ["Ելակի Պաղպաղակ", "Սերուցք", "Ելակ"],
+                        description: "Թարմ ելակով պաղպաղակ՝ ելակի սոուսով։"
+                    },
+                    {
+                        id: 70,
+                        name: "Կարամել Պաղպաղակ",
+                        category: "icecream",
+                        price: 1900,
+                        badge: "Կարամելի կտորներ, կարամել սոուս",
+                        priceSegment: "premium",
+                        image: "./karamel.jpg",
+                        specs: ["130գ", "Կարամել", "Կարամելի կտորներ", "Սերուցք"],
+                        highlights: [
+                            { label: "Քաշ", value: "130գ" },
+                            { label: "Կալորիականություն", value: "310 կկալ" },
+                            { label: "Կարամելի տեսակ", value: "Աղի կարամել" },
+                            { label: "Հատուկ", value: "Այո" }
+                        ],
+                        bundle: ["Կարամել Պաղպաղակ", "Սերուցք", "Կարամել սոուս"],
+                        description: "Աղի կարամելով պաղպաղակ՝ կարամելի կտորներով։"
+                    },
+                    {
+                        id: 71,
+                        name: "Կոկոսի Պաղպաղակ",
+                        category: "icecream",
+                        price: 1600,
+                        badge: "Կոկոսի փաթիլներ, կոկոսի կաթ",
+                        priceSegment: "mid",
+                        image: "./kokosi.jpg",
+                        specs: ["105գ", "Կոկոս", "Կոկոսի փաթիլներ", "Սերուցք"],
+                        highlights: [
+                            { label: "Քաշ", value: "105գ" },
+                            { label: "Կալորիականություն", value: "230 կկալ" },
+                            { label: "Կոկոսի փաթիլներ", value: "Բազմաթիվ" },
+                            { label: "Արևադարձային", value: "Այո" }
+                        ],
+                        bundle: ["Կոկոսի Պաղպաղակ", "Սերուցք", "Կոկոսի փաթիլներ"],
+                        description: "Կոկոսի փաթիլներով պաղպաղակ՝ կոկոսի կաթով։"
+                    },
+                    {
+                        id: 72,
+                        name: "Լիմոնի Պաղպաղակ",
+                        category: "icecream",
+                        price: 1400,
+                        badge: "Թարմ լիմոնի հյութ, կիտրոնի կեղև",
+                        priceSegment: "budget",
+                        image: "./limoni.jpg",
+                        specs: ["95գ", "Լիմոն", "Լիմոնի հյութ", "Կիտրոնի կեղև"],
+                        highlights: [
+                            { label: "Քաշ", value: "95գ" },
+                            { label: "Կալորիականություն", value: "210 կկալ" },
+                            { label: "Թթվություն", value: "Բարձր" },
+                            { label: "Թարմացնող", value: "Այո" }
+                        ],
+                        bundle: ["Լիմոնի Պաղպաղակ", "Լիմոնի կեղև"],
+                        description: "Թարմացնող լիմոնի պաղպաղակ՝ կիտրոնի կեղևով։"
+                    },
+                    {
+                        id: 73,
+                        name: "Մանգոյի Պաղպաղակ",
+                        category: "icecream",
+                        price: 2000,
+                        badge: "Թարմ մանգո, մանգոյի պյուրե",
+                        priceSegment: "premium",
+                        image: "./mango.jpg",
+                        specs: ["140գ", "Մանգո", "Մանգոյի պյուրե", "Սերուցք"],
+                        highlights: [
+                            { label: "Քաշ", value: "140գ" },
+                            { label: "Կալորիականություն", value: "270 կկալ" },
+                            { label: "Մրգի տեսակ", value: "Թարմ մանգո" },
+                            { label: "Արևադարձային", value: "Այո" }
+                        ],
+                        bundle: ["Մանգոյի Պաղպաղակ", "Սերուցք", "Մանգոյի կտորներ"],
+                        description: "Արևադարձային մանգոյի պաղպաղակ՝ մանգոյի պյուրեով։"
+                    },
+                    {
+                        id: 74,
+                        name: "Կեֆիրային Պաղպաղակ",
+                        category: "icecream",
+                        price: 1300,
+                        badge: "Բնական կեֆիր, ցածր յուղայնություն",
+                        priceSegment: "budget",
+                        image: "./kefir.jpg",
+                        specs: ["90գ", "Կեֆիր", "Բնական", "Ցածր յուղայնություն"],
+                        highlights: [
+                            { label: "Քաշ", value: "90գ" },
+                            { label: "Կալորիականություն", value: "180 կկալ" },
+                            { label: "Յուղայնություն", value: "2%" },
+                            { label: "Առողջարար", value: "Այո" }
+                        ],
+                        bundle: ["Կեֆիրային Պաղպաղակ"],
+                        description: "Առողջարար կեֆիրային պաղպաղակ՝ ցածր յուղայնությամբ։"
+                    },
+                    //ympeliq
+                    {
+                        id: 75,
+                        name: "Coca-Cola 0.5L",
+                        category: "drinks",
+                        price: 800,
+                        badge: "Դասական գազավորված ըմպելիք",
+                        priceSegment: "budget",
+                        image: "./cola.jpg",
+                        specs: ["0.5 լիտր", "Գազավորված", "Սառը"],
+                        highlights: [
+                            { label: "Տարողություն", value: "500 մլ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ջերմաստիճան", value: "4-6°C" },
+                            { label: "Կալորիականություն", value: "180 կկալ" }
+                        ],
+                        bundle: ["Կոլա", "Շաքար", "Գազ"],
+                        description: "Դասական Coca-Cola գազավորված ըմպելիք"
+                    },
+                    {
+                        id: 76,
+                        name: "Fanta 0.5L",
+                        category: "drinks",
+                        price: 750,
+                        badge: "Նարնջագույն ըմպելիք",
+                        priceSegment: "budget",
+                        image: "./fanta.jpg",
+                        specs: ["0.5 լիտր", "Նարնջի հյութ", "Գազավորված"],
+                        highlights: [
+                            { label: "Տարողություն", value: "500 մլ" },
+                            { label: "Հյութի պարունակություն", value: "5%" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ջերմաստիճան", value: "4-6°C" }
+                        ],
+                        bundle: ["Նարնջի հյութ", "Շաքար", "Գազ"],
+                        description: "Fanta նարնջագույն գազավորված ըմպելիք"
+                    },
+                    {
+                        id: 77,
+                        name: "Sprite 0.5L",
+                        category: "drinks",
+                        price: 750,
+                        badge: "Լիմոնի համով ըմպելիք",
+                        priceSegment: "budget",
+                        image: "./sprite.jpg",
+                        specs: ["0.5 լիտր", "Լիմոնի համ", "Գազավորված"],
+                        highlights: [
+                            { label: "Տարողություն", value: "500 մլ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ջերմաստիճան", value: "4-6°C" },
+                            { label: "Կալորիականություն", value: "140 կկալ" }
+                        ],
+                        bundle: ["Լիմոնի համ", "Շաքար", "Գազ"],
+                        description: "Sprite լիմոնի համով գազավորված ըմպելիք"
+                    },
+                    {
+                        id: 78,
+                        name: "Pepsi 0.5L",
+                        category: "drinks",
+                        price: 800,
+                        badge: "Կոլայի այլընտրանք",
+                        priceSegment: "budget",
+                        image: "./pepsi.jpg",
+                        specs: ["0.5 լիտր", "Գազավորված", "Սառը"],
+                        highlights: [
+                            { label: "Տարողություն", value: "500 մլ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ջերմաստիճան", value: "4-6°C" },
+                            { label: "Կալորիականություն", value: "160 կկալ" }
+                        ],
+                        bundle: ["Կոլա", "Շաքար", "Գազ"],
+                        description: "Pepsi գազավորված ըմպելիք"
+                    },
+                    {
+                        id: 79,
+                        name: "Բորեժոմի 0.5L",
+                        category: "drinks",
+                        price: 600,
+                        badge: "Բնական հանքային ջուր",
+                        priceSegment: "budget",
+                        image: "./borjomi.jpg",
+                        specs: ["0.5 լիտր", "Հանքային", "Բնական"],
+                        highlights: [
+                            { label: "Տարողություն", value: "500 մլ" },
+                            { label: "Պահպանում", value: "Սենյակային ջերմաստիճան" },
+                            { label: "Ջերմաստիճան", value: "ցանկացած" },
+                            { label: "Հանքայնացում", value: "5-7 գ/լ" }
+                        ],
+                        bundle: ["Բնական ջուր", "Հանքային աղեր"],
+                        description: "Բորեժոմի բնական հանքային ջուր"
+                    },
+                    {
+                        id: 80,
+                        name: "Կիրասի 0.5L",
+                        category: "drinks",
+                        price: 400,
+                        badge: "Մաքրած խմելու ջուր",
+                        priceSegment: "budget",
+                        image: "./kirasi.jpg",
+                        specs: ["0.5 լիտր", "Մաքրած", "Սառը"],
+                        highlights: [
+                            { label: "Տարողություն", value: "500 մլ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ջերմաստիճան", value: "4-6°C" },
+                            { label: "PH մակարդակ", value: "7.2" }
+                        ],
+                        bundle: ["Մաքրած ջուր"],
+                        description: "Կիրասի մաքրած խմելու ջուր"
+                    },
+                    {
+                        id: 81,
+                        name: "Թեյ Սառը 0.5L",
+                        category: "drinks",
+                        price: 700,
+                        badge: "Սառը կանաչ թեյ",
+                        priceSegment: "budget",
+                        image: "./kanachtey.jpg",
+                        specs: ["0.5 լիտր", "Կանաչ թեյ", "Սառը"],
+                        highlights: [
+                            { label: "Տարողություն", value: "500 մլ" },
+                            { label: "Թեյի տեսակ", value: "Կանաչ թեյ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Շաքարի պարունակություն", value: "25 գ" }
+                        ],
+                        bundle: ["Կանաչ թեյ", "Շաքար", "Լիմոնի հյութ"],
+                        description: "Սառը կանաչ թեյ լիմոնի համով"
+                    },
+                    {
+                        id: 82,
+                        name: "Կաթնային Կոկտեյլ",
+                        category: "drinks",
+                        price: 1200,
+                        badge: "Կաթնային կոկտեյլ տարատեսակ համերով",
+                        priceSegment: "mid",
+                        image: "./katnayin.jpg",
+                        specs: ["0.4 լիտր", "Կաթնային", "Սառը"],
+                        highlights: [
+                            { label: "Տարողություն", value: "400 մլ" },
+                            { label: "Կաթի պարունակություն", value: "70%" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Համեր", value: "Շոկոլադ, Վանիլ, Դդում" }
+                        ],
+                        bundle: ["Կաթ", "Պաղպաղակ", "Շոկոլադի սիրոպ"],
+                        description: "Հարած կաթնային կոկտեյլ տարբեր համերով"
+                    },
+                    {
+                        id: 83,
+                        name: "Լիմոնադ Բնական",
+                        category: "drinks",
+                        price: 1500,
+                        badge: "Բնական լիմոնադ",
+                        priceSegment: "premium",
+                        image: "./limonad.jpg",
+                        specs: ["0.5 լիտր", "Բնական", "Թարմ"],
+                        highlights: [
+                            { label: "Տարողություն", value: "500 մլ" },
+                            { label: "Լիմոնի հյութ", value: "3 լիմոն" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Ժամկետ", value: "24 ժամ" }
+                        ],
+                        bundle: ["Թարմ լիմոնի հյութ", "Շաքար", "Ջուր"],
+                        description: "Թարմ պատրաստված բնական լիմոնադ"
+                    },
+                    {
+                        id: 84,
+                        name: "Էներգետիկ ըմպելիք",
+                        category: "drinks",
+                        price: 1300,
+                        badge: "Էներգետիկ ըմպելիք",
+                        priceSegment: "mid",
+                        image: "./unnamed.jpg",
+                        specs: ["0.25 լիտր", "Էներգետիկ", "Սառը"],
+                        highlights: [
+                            { label: "Տարողություն", value: "250 մլ" },
+                            { label: "Կոֆեին", value: "80 մգ" },
+                            { label: "Պահպանում", value: "Սառնարանում" },
+                            { label: "Կալորիականություն", value: "110 կկալ" }
+                        ],
+                        bundle: ["Կոֆեին", "Շաքար", "Վիտամիններ"],
+                        description: "Էներգետիկ ըմպելիք կոֆեինով"
+                    },
+                    //fresh
+                    { id: 85, name: "Նարնջի Ֆրեշ", category: "fresh", price: 1200, image: "./orange.jpg", description: "100% թարմ քամած նարնջի հյութ՝ լի վիտամին C-ով:" },
+                    { id: 86, name: "Կանաչ Սմուզի", category: "fresh", price: 1800, image: "./smuzi.jpg", description: "Խնձոր, սպանախ, կիվի և վարունգ: Իդեալական դետոքս ձեր օրվա համար:" },
+                    { id: 87, name: "Նռան Հյութ", category: "fresh", price: 2500, image: "./nran.jpg", description: "Թարմ քամած հայկական նուռ: Հարուստ է հակաօքսիդանտներով:" },
+                    { id: 88, name: "Տրոպիկական Միքս", category: "fresh", price: 2100, image: "./tripoco.jpg", description: "Մանգո, անանաս և բանան՝ կոկոսի կաթի հիմքով:" },
+                    { id: 89, name: "Իմբիրային Շոթ", category: "fresh", price: 800, image: "./imbir.jpg", description: "Իմբիր, լիմոն և մեղր: Էներգիայի հզոր ալիք ձեր օրգանիզմին:" }
+                ],
+                get filteredProducts() {
+                    return this.products.filter(p => p.category === this.filters.category);
+                },
+
+                get totalPrice() {
+                    return this.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+                },
+
+                addToCart(product) {
+                    const found = this.cart.find(i => i.id === product.id);
+                    if (found) {
+                        found.qty++;
+                    } else {
+                        this.cart.push({ ...product, qty: 1 });
+                    }
+                },
+
+                updateQty(id, delta) {
+                    const item = this.cart.find(i => i.id === id);
+                    if (item) {
+                        item.qty += delta;
+                        if (item.qty <= 0) {
+                            this.cart = this.cart.filter(i => i.id !== id);
+                        }
+                    }
+                },
+
+                formatPrice(price) {
+                    return price.toLocaleString('hy-AM') + ' ֏';
+                },
+
+                submitOrder() {
+                    const botToken = '8380416626:AAHvTds7DlwPWuMdTv_Gl15PWsuhuspon-4'; // Տեղադրեք ձեր թոքենը
+                    const chatId = '718638349';     // Տեղադրեք ձեր Chat ID-ն
+
+                    // Պատվերի տեքստի ձևավորում
+                    let orderDetails = this.cart.map(item =>
+                        `• ${item.name} (${item.qty} հատ) - ${this.formatPrice(item.price * item.qty)}`
+                    ).join('\n');
+
+                    let message = `🔔 ՆՈՐ ՊԱՏՎԵՐ\n`;
+                    message += `------------------------\n`;
+                    message += `👤 Հաճախորդ: ${this.orderInfo.name}\n`;
+                    message += `🔢 Սեղան: ${this.orderInfo.table}\n`;
+                    message += `------------------------\n`;
+                    message += `${orderDetails}\n`;
+                    message += `------------------------\n`;
+                    message += `💰 Ընդհանուր: ${this.formatPrice(this.totalPrice)}`;
+
+                    // Ուղարկում Telegram-ին fetch-ի միջոցով
+                    fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            chat_id: chatId,
+                            text: message,
+                            parse_mode: 'HTML'
+                        })
+                    })
+                        .then(response => {
+                            if (response.ok) {
+                                this.showCheckout = false;
+                                this.showSuccess = true;
+                                this.cart = [];
+                            } else {
+                                alert('Սխալ պատվերը ուղարկելիս: Փորձեք կրկին:');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('Կապի խափանում:');
+                        });
+                },
+
+                closeAll() {
+                    this.showSuccess = false;
+                    this.orderInfo = { table: '', name: '' };
+                }
+            }));
+        });
+    </script>
+</body>
+
+</html>
